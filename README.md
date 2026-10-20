@@ -17,12 +17,18 @@ Universal image processing pipeline with ImageMagick 7.1+ and complete delegate 
 
 ### Deploy on Railway
 
-1. Create new service → Deploy from image
-2. Image: `floridaseating/imagemagick-full-delegates-api:latest`
-3. Environment variables:
-   - `PORT=8080` (auto-set by Railway)
-   - `API_KEY=<your-secret-key>`
-   - `PROFILE_SOURCE=s3://your-bucket/profiles/mask-web.json` (optional)
+The Florida Seating service (`imagemagick-full-delegates-api` in Railway project `fls-web`) builds
+**from this repository**: it is GitHub-connected to `main` with `Dockerfile.api` (base image
+`floridaseating/imagemagick-base:latest`), so every push to `main` builds and deploys the committed
+code. Do not point it at a hand-pushed Docker image: that drifted from the repo once (2026-08-12 to
+2026-09-14) and shipped a cropping bug nobody measured. After a push, verify the Railway deployment's
+commit hash, then `GET /v1/spec` (unauthenticated) and a real `/v1/pipeline` call whose output you
+measure. The GitHub Action still publishes the Docker Hub images (API on `main`, base on `base-v*` tags).
+
+Environment variables:
+- `PORT=8080` (auto-set by Railway)
+- `API_KEY=<your-secret-key>`
+- `PROFILE_SOURCE=s3://your-bucket/profiles/mask-web.json` (optional; without it, or a `?source=`, `/v1/run` answers 400)
 
 ### Test Endpoints
 
