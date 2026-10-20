@@ -157,8 +157,26 @@ Trim image and reset virtual canvas.
 Pad image to target aspect ratio with background.
 
 ```json
-{"op": "padToAspect", "src": "trimmed", "aspect": "3:4", "padPct": 0.06, "bg": "white", "out": "padded"}
+{"op": "padToAspect", "src": "trimmed", "aspect": "3:4", "padPct": 0.0909090909, "padBasis": "height", "bg": "white", "out": "padded"}
 ```
+
+- `padPct`: the TOTAL whitespace on the constraining axis (both sides together; the subject is centred).
+- `padBasis` (default `"height"`): what `padPct` is a fraction of.
+  - `"height"`: the canvas height, so the border is the same absolute width whichever axis constrains. A tall
+    subject gets `padPct/2 × H` top and bottom, a wide subject the same `padPct/2 × H` left and right, and the
+    other axis gets the leftover, centred. Canvas: `H = max(trimH / (1 − padPct), trimW / (aspect − padPct))`,
+    `W = H × aspect`, both rounded to whole pixels. The subject is never resampled.
+  - `"side"` (legacy, explicit opt-in only): the constraining side's own length (the subject fills `1 − padPct`
+    of it). On a 3:4 canvas a wide subject then gets a border only 0.75× as wide as a tall one.
+
+> **FLS catalog studio border (owner ruling, 2026-10-20).** 80 px per side on a 1320×1760 canvas on the
+> product's constraining axis: 4.55 % of the canvas height = 6.06 % of the width, the same 80 px whether the
+> product is tall (top/bottom) or wide (left/right). Pinned on the **String Sunlounger** studio photo
+> (1320×1760, hand-made May 2025, content box 80 px from the left and right edges). Send
+> `"padPct": 0.0909090909` (= 160/1760) with `"padBasis": "height"`. Until this date the service only had the
+> side basis, so wide products got 60 px instead of 80 px. The rule's source of truth is the FLS
+> image-pipeline doc in the agent brain, `~/~AI/tools/docs/fls-image-pipeline.md` (framing spec); the
+> production caller is `floridaseating/fls-mastra-triggerdev` (`src/services/imagemagick.ts`).
 
 ### flatten
 Flatten image layers with background.
@@ -299,7 +317,7 @@ Replace multi-step CloudConvert workflow with one HTTP Request node:
       {"op": "maskAlpha", "src": "original", "mask": "alpha", "out": "masked"},
       {"op": "export", "src": "masked", "as": "tiff", "tiff": {"compress": "lzw"}, "s3": {"bucket": "{{$vars.s3Bucket}}", "key": "product-photos/{{$execution.id}}/final/{{$json.srcName}}.tiff", "contentType": "image/tiff", "region": "{{$vars.s3Region}}", "accessKeyId": "{{$vars.awsAccessKeyId}}", "secretAccessKey": "{{$vars.awsSecretAccessKey}}"}},
       {"op": "trimRepage", "src": "masked", "out": "t1"},
-      {"op": "padToAspect", "src": "t1", "aspect": "3:4", "padPct": 0.06, "bg": "white", "out": "t2"},
+      {"op": "padToAspect", "src": "t1", "aspect": "3:4", "padPct": 0.0909090909, "padBasis": "height", "bg": "white", "out": "t2"},
       {"op": "colorspace", "src": "t2", "space": "sRGB", "out": "t3"},
       {"op": "export", "src": "t3", "as": "jpg", "jpg": {"quality": 95}, "s3": {"bucket": "{{$vars.s3Bucket}}", "key": "product-photos/{{$execution.id}}/final/{{$json.srcName}}.jpg", "contentType": "image/jpeg", "region": "{{$vars.s3Region}}", "accessKeyId": "{{$vars.awsAccessKeyId}}", "secretAccessKey": "{{$vars.awsSecretAccessKey}}"}}
     ]

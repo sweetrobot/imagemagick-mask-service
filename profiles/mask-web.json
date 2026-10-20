@@ -1,6 +1,6 @@
 {
   "name": "mask-web",
-  "description": "Apply alpha mask, export TIFF with alpha and web JPG (3:4 aspect, 6% padding, white background)",
+  "description": "Apply alpha mask, export TIFF with alpha and web JPG (3:4 aspect, FLS catalog border: 80 px per side at 1320x1760 on the constraining axis = 4.55% of the canvas height, white background)",
   "schemaVersion": 1,
   "inputs": {
     "original": "url",
@@ -47,7 +47,8 @@
       "op": "padToAspect",
       "src": "t1s",
       "aspect": "3:4",
-      "padPct": 0.06,
+      "padPct": 0.0909090909,
+      "padBasis": "height",
       "bg": "white",
       "out": "t2"
     },

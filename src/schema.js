@@ -3,6 +3,8 @@
  * Defines the complete structure for image processing pipelines
  */
 
+import { PAD_BASES } from './operations.js';
+
 // Supported operations
 export const OPERATIONS = {
   maskAlpha: {
@@ -22,10 +24,11 @@ export const OPERATIONS = {
     optional: []
   },
   padToAspect: {
-    description: 'Pad image to target aspect ratio with specified background',
+    description: 'Pad image to target aspect ratio with specified background. padPct = TOTAL whitespace on the constraining axis; padBasis "height" (default) makes it a fraction of the canvas height (same absolute border for tall and wide subjects), "side" (legacy) a fraction of the constraining side',
     required: ['src', 'aspect', 'padPct', 'bg', 'out'],
-    optional: ['gravity'],
-    defaults: { gravity: 'center' }
+    optional: ['gravity', 'padBasis'],
+    defaults: { gravity: 'center', padBasis: 'height' },
+    padBases: PAD_BASES
   },
   flatten: {
     description: 'Flatten image layers with background color',
@@ -156,6 +159,9 @@ export function validatePipeline(pipeline) {
       if (step.op === 'resize' && !opDef.modes.includes(step.mode)) {
         errors.push(`Step ${i}: invalid resize mode "${step.mode}"`);
       }
+      if (step.op === 'padToAspect' && step.padBasis !== undefined && !opDef.padBases.includes(step.padBasis)) {
+        errors.push(`Step ${i}: invalid padBasis "${step.padBasis}" (use ${opDef.padBases.join(' or ')})`);
+      }
 
       // Validate aspect ratio format
       if (step.aspect) {
@@ -199,7 +205,8 @@ export const SCHEMA = {
         { op: 'measure', src: 'masked', out: 'm' },
         { op: 'export', src: 'masked', as: 'tiff', tiff: { compress: 'lzw' }, s3: { key: '${runId}/final/${base}.tiff', contentType: 'image/tiff' } },
         { op: 'trimRepage', src: 'masked', out: 't1' },
-        { op: 'padToAspect', src: 't1', aspect: '3:4', padPct: 0.06, bg: 'white', out: 't2' },
+        // FLS catalog studio border: 80 px per side on a 1320x1760 canvas on the constraining axis.
+        { op: 'padToAspect', src: 't1', aspect: '3:4', padPct: (2 * 80) / 1760, padBasis: 'height', bg: 'white', out: 't2' },
         { op: 'export', src: 't2', as: 'jpg', jpg: { quality: 95 }, s3: { key: '${runId}/final/${base}.jpg', contentType: 'image/jpeg' } }
       ]
     }
